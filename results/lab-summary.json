@@ -1,0 +1,36 @@
+{
+  "tracks": {
+    "Supplied DGPS": {
+      "epochs": 2146,
+      "duration_seconds": 229.7,
+      "quality_counts_by_code": {
+        "4": 2146
+      },
+      "median_satellites": 23.0
+    },
+    "Reprocessed kinematic": {
+      "epochs": 2146,
+      "duration_seconds": 229.7,
+      "quality_counts_by_code": {
+        "2": 2144,
+        "4": 2
+      },
+      "median_satellites": 21.0
+    },
+    "Reprocessed standalone": {
+      "epochs": 2146,
+      "duration_seconds": 229.7,
+      "quality_counts_by_code": {
+        "5": 2146
+      },
+      "median_satellites": 28.0
+    },
+    "Reprocessed DGPS": {
+      "epochs": 2146,
+      "duration_seconds": 229.7,
+      "quality_counts_by_code": {
+        "4": 2146
+      }
+    }
+  }
+}
