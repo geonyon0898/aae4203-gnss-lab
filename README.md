@@ -1,25 +1,23 @@
 # AAE4203 GNSS positioning lab
 
-A GNSS positioning lab comparing differential GPS (DGPS), kinematic RTK, and standalone positioning using RTKLIB EX 2.5.0. The repository includes the processing configuration, an analysis script, synthetic example tracks, and aggregate results from the recorded experiment.
+Compare differential GPS (DGPS), kinematic RTK, and standalone single-point positioning with RTKLIB EX 2.5.0. The repository provides a plotting demo with synthetic tracks, a configuration for reprocessing local RINEX files, and aggregate results from the lab recording.
 
 ## Recorded experiment
 
-| Solution | Epochs | RTKLIB solution quality |
-| --- | ---: | --- |
-| Supplied DGPS | 2,146 | 2,146 DGPS (Q=4) |
-| Reprocessed DGPS | 2,146 | 2,146 DGPS (Q=4) |
-| Reprocessed kinematic | 2,146 | 2,144 RTK float (Q=2), 2 DGPS (Q=4) |
-| Reprocessed standalone | 2,146 | 2,146 single-point (Q=5) |
+| Solution | Epochs | RTKLIB solution quality | Median satellites |
+| --- | ---: | --- | ---: |
+| Supplied DGPS | 2,146 | 2,146 DGPS (Q=4) | 23 |
+| Reprocessed DGPS | 2,146 | 2,146 DGPS (Q=4) | — |
+| Reprocessed kinematic | 2,146 | 2,144 RTK float (Q=2), 2 DGPS (Q=4) | 21 |
+| Reprocessed standalone | 2,146 | 2,146 single-point (Q=5) | 28 |
 
-Each run covers 229.7 seconds. The kinematic replay reproduced the quality counts shown in the lab’s RTKPLOT output. The DGPS replay produced estimates at the same epochs as the supplied solution, with differences in the estimated positions. Quality codes describe the solution type. Absolute accuracy would require an independent reference trajectory.
-
-The [lab summary](results/lab-summary.json) contains aggregate counts and available median satellite counts. This public copy uses synthetic tracks in place of the recorded trajectories.
+Each run spans 229.7 seconds. The kinematic replay reproduced the quality counts in the lab’s RTKPLOT output, with 99.91% float epochs. The DGPS replay used the same epochs as the supplied solution and produced different position estimates. Quality codes describe the solution type. Measuring absolute accuracy requires an independent reference trajectory. [Lab summary](results/lab-summary.json)
 
 ## Try the plotting workflow
 
 ![Two synthetic oval tracks with smooth and noisy examples in a common east–north frame](examples/synthetic-ground-tracks.png)
 
-Python 3.10 or later is required. The [example files](examples/) use invented timestamps, coordinates, and quality values.
+Use Python 3.10 or later and run these commands from the repository root in a POSIX shell. The demo uses invented timestamps, coordinates, and quality values. [Example files](examples/) · [Python dependencies](requirements.txt)
 
 ```sh
 python -m venv .venv
@@ -31,19 +29,27 @@ python scripts/analyze_tracks.py \
   --output-dir generated/demo
 ```
 
-The script reads RTKLIB `.pos` files with GPST timestamps and WGS84 latitude and longitude in decimal degrees. The first epoch of the first track defines a common local east–north origin. The output includes an equal-scale plot and a JSON summary.
+The command writes `generated/demo/ground-tracks.png` and `generated/demo/summary.json`. Each supplied example has 81 epochs. For your own tracks, use RTKLIB `.pos` files with GPST date/time fields and WGS84 positions in decimal degrees and ellipsoidal height. Give each track a distinct label. The first epoch of the first track sets the common local east–north origin. [Plotting script](scripts/analyze_tracks.py)
 
 ## Reprocess local RINEX files
 
-Build [`rnx2rtkp` from RTKLIB EX 2.5.0](https://github.com/rtklibexplorer/RTKLIB/tree/v2.5.0/app/consapp/rnx2rtkp). The experiment replay used tag `v2.5.0`, commit `8dfabc9a106b2e74c069bc80f0d7743f314e6ab4`. With GCC and Make on Linux, run `make -C app/consapp/rnx2rtkp/gcc LDLIBS=-lm` from the RTKLIB source root.
+The replay used RTKLIB EX 2.5.0, tag `v2.5.0`, commit `8dfabc9a106b2e74c069bc80f0d7743f314e6ab4`. With GCC and Make on Linux, build `rnx2rtkp` from the RTKLIB source root. [RTKLIB EX 2.5.0 source](https://github.com/rtklibexplorer/RTKLIB/tree/v2.5.0/app/consapp/rnx2rtkp)
 
-From this repository’s root, supply a rover observation file, a base observation file that covers the same time span, and one or more navigation files. Substitute your local filenames in the example.
+```sh
+make -C app/consapp/rnx2rtkp/gcc LDLIBS=-lm
+```
+
+From this repository’s root, pass rover observations, base observations covering the rover’s time span, and the navigation files for the desired constellations. The base RINEX header supplies the reference position. Replace the example filenames with your local files.
 
 ```sh
 ./scripts/postprocess.sh /absolute/path/to/rnx2rtkp \
   local-data/rover.obs local-data/base.obs local-data/rover.nav
 ```
 
-The [processing configuration](config/postprocess.conf) uses a 15° elevation mask, broadcast ephemerides, broadcast ionosphere correction, and the Saastamoinen troposphere model. It enables GPS, GLONASS, Galileo, QZSS, and BeiDou. DGPS and kinematic processing read the base position from the RINEX header. The standalone run uses only rover observations and the navigation files.
+| Output | Mode | Observation inputs |
+| --- | --- | --- |
+| `generated/single.pos` | Standalone | Rover |
+| `generated/dgps.pos` | Differential GPS | Rover and base |
+| `generated/kinematic.pos` | Kinematic RTK | Rover and base |
 
-Solutions are written to `generated/single.pos`, `generated/dgps.pos`, and `generated/kinematic.pos`. Pass those files to `analyze_tracks.py` to compare your own solutions. Git ignores `local-data/` and `generated/`.
+The configuration uses a 15° elevation mask, broadcast ephemerides and ionosphere corrections, and the Saastamoinen troposphere model. It enables GPS, GLONASS, Galileo, QZSS, and BeiDou. Git ignores `local-data/` and `generated/`. [Processing script](scripts/postprocess.sh) · [RTKLIB configuration](config/postprocess.conf)
